@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7b3fa0">
+<title>Mes ventes</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, sans-serif; background: #f4effa; color: #2b2b2b; }
+  header { background: #7b3fa0; color: white; padding: 20px; text-align: center; }
+  header h1 { margin: 0; font-size: 22px; }
+  .total { background: white; margin: 16px; padding: 20px; border-radius: 16px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .total p { margin: 0; color: #666; }
+  .total h2 { margin: 8px 0 0; font-size: 40px; color: #7b3fa0; }
+  .nav { display: flex; justify-content: space-between; align-items: center; margin: 0 16px; }
+  .nav button { background: none; border: none; font-size: 28px; color: #7b3fa0; padding: 8px 16px; }
+  .nav span { font-weight: bold; text-transform: capitalize; }
+  form { display: flex; gap: 8px; margin: 16px; }
+  input { flex: 1; padding: 14px; font-size: 18px; border: 2px solid #d9c8ea; border-radius: 12px; }
+  form button { padding: 14px 20px; font-size: 18px; background: #7b3fa0; color: white; border: none; border-radius: 12px; }
+  ul { list-style: none; padding: 0; margin: 0 16px 40px; }
+  li { background: white; padding: 14px; margin-bottom: 8px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
+  li small { color: #888; display: block; }
+  li .prix { font-weight: bold; font-size: 18px; }
+  li button { background: none; border: none; color: #c0392b; font-size: 20px; margin-left: 12px; }
+</style>
+</head>
+<body>
+<header><h1>Mes ventes</h1></header>
+
+<div class="nav">
+  <button onclick="changerMois(-1)">‹</button>
+  <span id="nomMois"></span>
+  <button onclick="changerMois(1)">›</button>
+</div>
+
+<div class="total">
+  <p>Total du mois</p>
+  <h2 id="totalMois">0 €</h2>
+</div>
+
+<form onsubmit="ajouter(event)">
+  <input id="prix" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Prix en €" required>
+  <button type="submit">Ajouter</button>
+</form>
+
+<ul id="liste"></ul>
+
+<script>
+  let ventes = JSON.parse(localStorage.getItem('ventes') || '[]');
+  let moisAffiche = new Date();
+  moisAffiche.setDate(1);
+
+  function sauver() { localStorage.setItem('ventes', JSON.stringify(ventes)); }
+
+  function ajouter(e) {
+    e.preventDefault();
+    const champ = document.getElementById('prix');
+    const prix = parseFloat(champ.value);
+    if (isNaN(prix)) return;
+    ventes.push({ id: Date.now(), prix: prix, date: new Date().toISOString() });
+    sauver();
+    champ.value = '';
+    moisAffiche = new Date(); moisAffiche.setDate(1);
+    afficher();
+  }
+
+  function supprimer(id) {
+    if (!confirm('Supprimer cette vente ?')) return;
+    ventes = ventes.filter(v => v.id !== id);
+    sauver();
+    afficher();
+  }
+
+  function changerMois(delta) {
+    moisAffiche.setMonth(moisAffiche.getMonth() + delta);
+    afficher();
+  }
+
+  function afficher() {
+    const m = moisAffiche.getMonth(), a = moisAffiche.getFullYear();
+    document.getElementById('nomMois').textContent =
+      moisAffiche.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    const duMois = ventes
+      .filter(v => { const d = new Date(v.date); return d.getMonth() === m && d.getFullYear() === a; })
+      .sort((x, y) => new Date(y.date) - new Date(x.date));
+    const total = duMois.reduce((s, v) => s + v.prix, 0);
+    document.getElementById('totalMois').textContent =
+      total.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+    document.getElementById('liste').innerHTML = duMois.map(v =>
+      '<li><div><span class="prix">' +
+      v.prix.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }) +
+      '</span><small>' +
+      new Date(v.date).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) +
+      '</small></div><button onclick="supprimer(' + v.id + ')">🗑</button></li>'
+    ).join('');
+  }
+
+  afficher();
+</script>
+</body>
+</html>
